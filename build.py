@@ -25,6 +25,21 @@ def clean_team(name):
     return aliases.get(s, s)
 
 
+MOJIBAKE = {"ï¿½": "ã", "Ã£": "ã", "Ã¡": "á", "Ã³": "ó", "Ã©": "é", "Ãº": "ú", "Ã§": "ç"}
+STADIUM_FIXES = {
+    "Maracan\ufffd - Est\ufffddio Jornalista M\ufffdrio Filho": "Maracanã - Estádio Jornalista Mário Filho",
+}
+
+
+def fix_mojibake(s):
+    """Replace known mojibake/corrupted strings with correct values."""
+    if s in STADIUM_FIXES:
+        return STADIUM_FIXES[s]
+    for bad, good in MOJIBAKE.items():
+        s = s.replace(bad, good)
+    return s
+
+
 def i0(v):
     """NaN-safe int."""
     try:
@@ -83,7 +98,7 @@ stadiums = hist.groupby("Stadium").agg(
     matches=("MatchID", "count"),
 ).query("matches >= 5").sort_values("avg_att", ascending=False)
 top_stadiums = [
-    {"stadium": idx, "avg_att": int(r.avg_att), "matches": int(r.matches)}
+    {"stadium": fix_mojibake(idx), "avg_att": int(r.avg_att), "matches": int(r.matches)}
     for idx, r in stadiums.head(10).iterrows()
 ]
 
